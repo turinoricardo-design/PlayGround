@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07191c">
+  <title>Low Tide — Pocket Fishing Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Low Tide home"><span class="brand-mark">〰</span><span>LOW<span class="brand-light">TIDE</span></span></a>
+      <div class="header-center"><span class="live-dot"></span> POCKET FISHING CLUB <span class="header-divider">/</span> <span id="day-label">DAY 01</span></div>
+      <div class="wallet"><span class="coin-icon">¢</span><span id="coins">0</span><span class="wallet-label">COINS</span></div>
+    </header>
+
+    <main>
+      <section class="intro-row">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR LITTLE CORNER OF THE COAST</div><h1>One more <em>cast.</em></h1><p class="intro-copy">A quiet spot. A hungry sea. See what’s out there.</p></div>
+        <div class="weather-pill"><span class="weather-icon">☼</span><div><b>GOLDEN HOUR</b><small>Conditions are just right</small></div><span class="weather-temp">68°</span></div>
+      </section>
+
+      <section class="game-layout">
+        <div class="left-column">
+          <article class="sea-card" id="sea-card">
+            <div class="scene-top"><div class="location"><span class="pin">⌖</span><div><strong>PEBBLE COVE</strong><small>North Atlantic · Spot 01</small></div></div><div class="depth"><span class="depth-icon">⌁</span> 12 FT <span class="depth-sep">·</span> <span id="water-temp">CALM WATER</span></div></div>
+            <canvas id="ocean" aria-label="A small fishing boat at Pebble Cove"></canvas>
+            <div class="scene-bottom"><span><i class="sun-small">◒</i> HIGH TIDE IN <b>02:14</b></span><span class="scene-condition"><i></i> GREAT FISHING</span></div>
+            <div class="bite-banner" id="bite-banner" aria-live="polite"><span class="bite-spark">✦</span><span id="bite-message">Something’s nibbling!</span></div>
+          </article>
+
+          <section class="action-panel" aria-live="polite">
+            <div class="action-main"><div class="action-copy"><span class="step-label" id="step-label">READY WHEN YOU ARE</span><h2 id="action-title">The water’s calling.</h2><p id="action-description">Cast a line and see what the cove has in store.</p></div><button id="action-button" class="action-button"><span class="button-icon">↗</span><span id="button-label">CAST A LINE</span><span class="button-arrow">→</span></button></div>
+            <div class="timing-wrap" id="timing-wrap" aria-label="Reel when the marker reaches the green zone"><div class="timing-top"><span>REEL TIMING</span><span id="timing-hint">HIT THE SWEET SPOT</span></div><div class="timing-track"><div class="sweet-zone"></div><div class="timing-needle" id="timing-needle"></div></div></div>
+            <div class="cast-progress" id="cast-progress"><span></span></div>
+          </section>
+
+          <section class="stats-row">
+            <div class="stat-card"><span class="stat-symbol">◉</span><div><small>FISH CAUGHT</small><b id="fish-count">0</b></div><span class="stat-detail" id="best-catch">Best catch —</span></div>
+            <div class="stat-card"><span class="stat-symbol stat-wave">⌁</span><div><small>YOUR RECORD</small><b id="record-weight">0.0 <i>lb</i></b></div><span class="stat-detail">Personal best</span></div>
+            <div class="stat-card"><span class="stat-symbol stat-star">✳</span><div><small>ANGLER RANK</small><b id="rank-label">Rookie</b></div><span class="stat-detail" id="next-rank">Level 1 · Just getting started</span></div>
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section class="panel boss-panel"><div class="panel-heading"><div><div class="eyebrow mini-eyebrow">THE BIG ONES</div><h2>Local legends</h2></div><span class="count-chip" id="boss-count">0 / 3</span></div><p class="panel-subtitle">Every cove has a story. These are the ones that got away.</p>
+            <div class="boss-list" id="boss-list"></div>
+          </section>
+          <section class="panel shop-panel"><div class="panel-heading"><div><div class="eyebrow mini-eyebrow">A LITTLE TUNE-UP</div><h2>Dockside shop</h2></div><span class="shop-icon">↗</span></div><p class="panel-subtitle">Good gear makes good stories.</p><div class="upgrade-list" id="upgrade-list"></div></section>
+          <div class="tip-card"><span class="tip-mark">✦</span><div><b>A note from the old timer</b><p id="tip-text">“The fish bite best when you’re not watching. So, you know, relax.”</p></div><span class="tip-signature">— EDDIE</span></div>
+        </aside>
+      </section>
+    </main>
+    <footer><span>LOW TIDE FISHING CLUB</span><span>TAKE IT SLOW. REEL 'EM IN.</span><span class="footer-version">EST. 19:42</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop" id="modal-backdrop" hidden><section class="catch-modal" role="dialog" aria-modal="true" aria-labelledby="catch-title"><button class="modal-close" id="modal-close" aria-label="Close">×</button><div class="catch-art" id="catch-art">🐟</div><div class="eyebrow mini-eyebrow" id="catch-kicker">NICE ONE</div><h2 id="catch-title">A little beauty.</h2><p id="catch-description">A keeper from the cove.</p><div class="catch-reward"><span id="catch-weight">2.4 lb</span><span>·</span><b id="catch-value">+24 coins</b></div><button class="modal-button" id="catch-continue">BACK TO THE COVE <span>→</span></button></section></div>
+  <script src="game.js"></script>
+</body>
+</html>
