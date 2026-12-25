@@ -21,14 +21,14 @@
     <main>
       <section class="intro-row">
         <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR LITTLE CORNER OF THE COAST</div><h1>One more <em>cast.</em></h1><p class="intro-copy">A quiet spot. A hungry sea. See what’s out there.</p></div>
-        <div class="weather-pill"><span class="weather-icon">☼</span><div><b>GOLDEN HOUR</b><small>Conditions are just right</small></div><span class="weather-temp">68°</span></div>
+        <div class="weather-pill"><span class="weather-icon">☼</span><div><b id="weather-title">GOLDEN HOUR</b><small id="weather-copy">Conditions are just right</small></div><span class="weather-temp" id="weather-temp">68°</span></div>
       </section>
 
       <section class="game-layout">
         <div class="left-column">
           <article class="sea-card" id="sea-card">
-            <div class="scene-top"><div class="location"><span class="pin">⌖</span><div><strong>PEBBLE COVE</strong><small>North Atlantic · Spot 01</small></div></div><div class="depth"><span class="depth-icon">⌁</span> 12 FT <span class="depth-sep">·</span> <span id="water-temp">CALM WATER</span></div></div>
-            <canvas id="ocean" aria-label="A small fishing boat at Pebble Cove"></canvas>
+            <div class="scene-top"><button class="location location-button" id="open-map" aria-label="Open world map"><span class="pin">⌖</span><div><strong id="location-name">PEBBLE COVE</strong><small id="location-detail">North Atlantic · Spot 01</small></div></button><div class="depth"><span class="depth-icon">⌁</span> <span id="depth-label">12 FT</span> <span class="depth-sep">·</span> <span id="water-temp">CALM WATER</span></div></div>
+            <canvas id="ocean" aria-label="A small fishing boat in an open-world fishing region"></canvas>
             <div class="scene-bottom"><span><i class="sun-small">◒</i> HIGH TIDE IN <b>02:14</b></span><span class="scene-condition"><i></i> GREAT FISHING</span></div>
             <div class="bite-banner" id="bite-banner" aria-live="polite"><span class="bite-spark">✦</span><span id="bite-message">Something’s nibbling!</span></div>
           </article>
@@ -58,6 +58,17 @@
     <footer><span>LOW TIDE FISHING CLUB</span><span>TAKE IT SLOW. REEL 'EM IN.</span><span class="footer-version">EST. 19:42</span></footer>
   </div>
   <div class="toast" id="toast" role="status"></div>
+
+  <div class="world-backdrop" id="world-backdrop" hidden>
+    <section class="world-map" role="dialog" aria-modal="true" aria-labelledby="world-title">
+      <button class="map-close" id="map-close" aria-label="Close map">×</button>
+      <div class="eyebrow mini-eyebrow">OPEN COAST</div>
+      <h2 id="world-title">Choose a stretch of water</h2>
+      <p>Travel freely between discovered regions.</p>
+      <div class="world-regions" id="world-regions"></div>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="modal-backdrop" hidden><section class="catch-modal" role="dialog" aria-modal="true" aria-labelledby="catch-title"><button class="modal-close" id="modal-close" aria-label="Close">×</button><div class="catch-art" id="catch-art">🐟</div><div class="eyebrow mini-eyebrow" id="catch-kicker">NICE ONE</div><h2 id="catch-title">A little beauty.</h2><p id="catch-description">A keeper from the cove.</p><div class="catch-reward"><span id="catch-weight">2.4 lb</span><span>·</span><b id="catch-value">+24 coins</b></div><button class="modal-button" id="catch-continue">BACK TO THE COVE <span>→</span></button></section></div>
   <script src="game.js"></script>
 </body>

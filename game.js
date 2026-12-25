@@ -2,10 +2,13 @@
   'use strict';
   const $ = (s) => document.querySelector(s);
   const saveKey = 'low-tide-save-v1';
-  const base = {coins:0,catches:0,best:0,rod:0,bait:0,boat:0,bosses:[],day:1};
+  const base = {coins:0,catches:0,best:0,rod:0,bait:0,boat:0,bosses:[],day:1,zone:0,visited:[0]};
   let state;
   try { state = {...base,...JSON.parse(localStorage.getItem(saveKey) || '{}')}; } catch { state = {...base}; }
   state.bosses = Array.isArray(state.bosses) ? state.bosses : [];
+  state.visited = Array.isArray(state.visited) ? state.visited : [0];
+  state.zone = Number.isInteger(state.zone) ? state.zone : 0;
+  if(!state.visited.includes(state.zone)) state.visited.push(state.zone);
   const bosses = [
     {name:'Old Blue',kind:'The harbor’s oldest tale',emoji:'🐋',weight:'Legendary',requirement:s=>s.catches>=4,need:'Catch 4 fish'},
     {name:'The Mossback',kind:'A reef with a temper',emoji:'🐢',weight:'Colossal',requirement:s=>s.catches>=9&&s.rod>=1,need:'9 catches + sturdy rod'},
@@ -16,14 +19,14 @@
     {key:'bait',name:'Lucky bait',icon:'🪱',base:55,desc:'Better fish, better pay',levels:['Wiggly worm','Shiny spoon','Secret recipe']},
     {key:'boat',name:'Little skiff',icon:'⛵',base:110,desc:'More room for big ones',levels:['Painted dinghy','Wooden skiff','Cove runner']}
   ];
-  const fish = [
-    {name:'Silver sardine',emoji:'🐟',min:.5,max:2.2,price:10},
-    {name:'Blue mackerel',emoji:'🐠',min:1.4,max:4.5,price:13},
-    {name:'Golden perch',emoji:'🐡',min:2,max:6.5,price:14},
-    {name:'Cove snapper',emoji:'🐟',min:3,max:8.5,price:15},
-    {name:'Striped bass',emoji:'🐠',min:4,max:12,price:17},
-    {name:'Moonlit koi',emoji:'🐡',min:5,max:15,price:19}
+  const zones = [
+    {name:'Pebble Cove',detail:'North Atlantic · Spot 01',depth:'12 FT',water:'CALM WATER',weather:'GOLDEN HOUR',temp:'68°',unlock:()=>true,need:'Home waters',fish:[['Silver sardine','🐟',.5,2.2,10],['Blue mackerel','🐠',1.4,4.5,13],['Golden perch','🐡',2,6.5,14],['Cove snapper','🐟',3,8.5,15]]},
+    {name:'Amber Marsh',detail:'Reed coast · Spot 02',depth:'8 FT',water:'TIDAL WATER',weather:'AMBER DAWN',temp:'71°',unlock:s=>s.catches>=3,need:'Catch 3 fish',fish:[['Golden perch','🐡',2,6.5,14],['Marsh gar','🐟',3.2,9,16],['Red mullet','🐠',2.8,7.5,16],['Copper bream','🐡',4.5,11,18]]},
+    {name:'Coral Shelf',detail:'Southern reef · Spot 03',depth:'34 FT',water:'CLEAR WATER',weather:'CLEAR SKIES',temp:'76°',unlock:s=>s.catches>=8&&s.rod>=1,need:'8 catches + sturdy rod',fish:[['Cove snapper','🐟',3,8.5,15],['Striped bass','🐠',4,12,17],['Blue tang','🐠',2.2,7,18],['Coral grouper','🐡',5.5,14,21]]},
+    {name:'Moonlit Fjord',detail:'Northern glacier · Spot 04',depth:'48 FT',water:'COLD WATER',weather:'BLUE TWILIGHT',temp:'54°',unlock:s=>s.catches>=12&&s.bait>=1,need:'12 catches + lucky bait',fish:[['Moonlit koi','🐡',5,15,19],['Arctic char','🐟',4.5,13,20],['Ice salmon','🐠',7,18,23],['Pearl trout','🐠',6,16,22]]},
+    {name:'Deepwater Gate',detail:'The open abyss · Spot 05',depth:'80 FT',water:'BLACK WATER',weather:'MIDNIGHT SEA',temp:'46°',unlock:s=>s.catches>=20&&s.boat>=2,need:'20 catches + deep skiff',fish:[['Abyssal eel','🐍',8,24,28],['Moon shark','🦈',12,32,34],['Black marlin','🐟',10,28,31],['The pale one','🐙',14,38,38]]}
   ];
+  const fish = zones.flatMap(z=>z.fish.map(f=>({name:f[0],emoji:f[1],min:f[2],max:f[3],price:f[4]})));
   const tips=['“The fish bite best when you’re not watching. So, you know, relax.”','“A fish is just a story that hasn’t happened yet.”','“You don’t need fancy gear. Unless you want it. The shop’s right there.”','“If the line goes tight, don’t panic. If the boat goes tight, maybe panic.”','“Big fish are like big stories. Add a pound and tell it twice.”'];
   let phase='ready', biteTimeout=null, biteStarted=0, reelFrame=0, needle=0, needleDir=1, fight=null, toastTimer;
   const canvas=$('#ocean'), ctx=canvas.getContext('2d');
@@ -34,7 +37,12 @@
   function rank(){return state.catches>=15?'Cove legend':state.catches>=8?'Regular':state.catches>=3?'Local':'Rookie';}
   function rankSub(){return state.catches>=15?'Level 4 · A name around here':state.catches>=8?'Level 3 · Knows the water':state.catches>=3?'Level 2 · Finding your feet':'Level 1 · Just getting started';}
   function render(){
+    const zone=zones[state.zone];
     $('#coins').textContent=state.coins.toLocaleString();$('#fish-count').textContent=state.catches;
+    $('#location-name').textContent=zone.name.toUpperCase();$('#location-detail').textContent=zone.detail;
+    $('#depth-label').textContent=zone.depth;$('#water-temp').textContent=zone.water;
+    $('#weather-title').textContent=zone.weather;$('#weather-temp').textContent=zone.temp;
+    $('#ocean').setAttribute('aria-label',`A fishing boat at ${zone.name}`);
     $('#record-weight').innerHTML=`${state.best.toFixed(1)} <i>lb</i>`;
     $('#best-catch').textContent=state.best?`Best catch ${state.best.toFixed(1)} lb`:'Best catch —';
     $('#rank-label').textContent=rank();$('#next-rank').textContent=rankSub();
@@ -53,8 +61,8 @@
   function setAction(label,title,description,step,disabled=false){$('#button-label').textContent=label;$('#action-title').textContent=title;$('#action-description').textContent=description;$('#step-label').textContent=step;$('#action-button').disabled=disabled;}
   function ready(){phase='ready';$('#timing-wrap').classList.remove('visible');$('#cast-progress').classList.remove('show');$('#bite-banner').classList.remove('show');setAction('CAST A LINE','The water’s calling.','Cast a line and see what the cove has in store.','READY WHEN YOU ARE');}
   function cast(){phase='waiting';$('#timing-wrap').classList.remove('visible');$('#cast-progress').classList.add('show');$('#bite-banner').classList.remove('show');setAction('LINE IN THE WATER','A little patience…','There’s a nibble out there with your name on it.','WAIT FOR A BITE',true);let progress=0;const bar=$('#cast-progress span');bar.style.width='0%';const wait=1550+Math.random()*1200;const interval=setInterval(()=>{progress+=100/(wait/80);bar.style.width=`${Math.min(100,progress)}%`;if(progress>=100)clearInterval(interval);},80);biteTimeout=setTimeout(()=>{phase='bite';biteStarted=performance.now();needle=0;needleDir=1;$('#bite-banner').classList.add('show');$('#bite-message').textContent='A bite! Reel it in!';$('#timing-wrap').classList.add('visible');$('#cast-progress').classList.remove('show');setAction('REEL NOW','There it is!','Tap when the marker crosses the green.','IT’S ON THE LINE');biteTimeout=setTimeout(()=>{if(phase==='bite'){toast('The fish slipped away. Have another go!');ready();}},7000);},wait);}
-  function catchFish(){clearTimeout(biteTimeout);phase='caught';$('#bite-banner').classList.remove('show');$('#timing-wrap').classList.remove('visible');$('#cast-progress').classList.remove('show');const luck=Math.random(),bias=Math.min(.42,state.bait*.12);const idx=Math.min(fish.length-1,Math.floor((Math.random()+bias)*fish.length));const f=fish[idx];const weight=+(f.min+Math.random()*(f.max-f.min)+state.boat*.6).toFixed(1);const precision=Math.abs(needle-.5);const multiplier=precision<.08?1.45:precision<.17?1.15:1;const value=Math.round((weight*f.price+state.bait*3)*multiplier);state.coins+=value;state.catches++;state.best=Math.max(state.best,weight);state.day=1+Math.floor(state.catches/5);save();render();
-    $('#catch-art').textContent=f.emoji;$('#catch-kicker').textContent=multiplier>1.2?'PERFECT REEL!':'NICE ONE';$('#catch-title').textContent=multiplier>1.2?'Right on the money.':weight>8?'A real whopper!':'A little beauty.';$('#catch-description').textContent=`You landed a ${f.name.toLowerCase()} from Pebble Cove.`;$('#catch-weight').textContent=`${weight.toFixed(1)} lb`;$('#catch-value').textContent=`+${value} coins`;$('#modal-backdrop').hidden=false;}
+  function catchFish(){clearTimeout(biteTimeout);phase='caught';$('#bite-banner').classList.remove('show');$('#timing-wrap').classList.remove('visible');$('#cast-progress').classList.remove('show');const bias=Math.min(.42,state.bait*.12);const zoneFish=zones[state.zone].fish.map(f=>({name:f[0],emoji:f[1],min:f[2],max:f[3],price:f[4]}));const idx=Math.min(zoneFish.length-1,Math.floor((Math.random()+bias)*zoneFish.length));const f=zoneFish[idx];const weight=+(f.min+Math.random()*(f.max-f.min)+state.boat*.6).toFixed(1);const precision=Math.abs(needle-.5);const multiplier=precision<.08?1.45:precision<.17?1.15:1;const value=Math.round((weight*f.price+state.bait*3)*multiplier);state.coins+=value;state.catches++;state.best=Math.max(state.best,weight);state.day=1+Math.floor(state.catches/5);save();render();
+    $('#catch-art').textContent=f.emoji;$('#catch-kicker').textContent=multiplier>1.2?'PERFECT REEL!':'NICE ONE';$('#catch-title').textContent=multiplier>1.2?'Right on the money.':weight>8?'A real whopper!':'A little beauty.';$('#catch-description').textContent=`You landed a ${f.name.toLowerCase()} from ${zones[state.zone].name}.`;$('#catch-weight').textContent=`${weight.toFixed(1)} lb`;$('#catch-value').textContent=`+${value} coins`;$('#modal-backdrop').hidden=false;}
   function action(){if(phase==='ready'){cast();return}if(phase==='bite'){catchFish();return}if(phase==='fight'){bossTap();}}
   $('#action-button').addEventListener('click',action);
   $('#upgrade-list').addEventListener('click',e=>{const key=e.target.closest('[data-buy]')?.dataset.buy;if(!key)return;const item=upgrades.find(u=>u.key===key);if(state[key]>=3)return;const price=priceFor(item);if(state.coins<price){toast('A few more coins and it’s yours.');return;}state.coins-=price;state[key]++;save();render();toast(`${item.name} upgraded!`);});
@@ -104,6 +112,22 @@
     // Hide the standard catch modal button; move fight controls to the primary action.
     $('#catch-continue').style.display='none';$('#modal-close').style.display='none';$('#action-button').disabled=false;setAction('PULL! 0/'+fight.target,`${b.name} is fighting back!`,'Keep tapping to bring the legend in.','BOSS ON THE LINE');$('#modal-backdrop').hidden=true;toast(`Boss fight! ${fight.target} pulls to land ${b.name}.`);
   }
+  function renderWorld(){
+    $('#world-regions').innerHTML=zones.map((z,i)=>{
+      const available=z.unlock(state),visited=state.visited.includes(i),current=state.zone===i;
+      return `<button class="region-card ${current?'current':''} ${available?'':'locked'}" data-zone="${i}" ${available?'':'disabled'}><span class="region-number">0${i+1}</span><span class="region-art">${['🏝️','🌾','🪸','🏔️','🌑'][i]}</span><span class="region-info"><strong>${z.name}</strong><small>${available?z.detail:z.need}</small></span><span class="region-status">${current?'NOW HERE':visited?'RETURN':'TRAVEL'}</span></button>`;
+    }).join('');
+  }
+  $('#open-map').addEventListener('click',()=>{renderWorld();$('#world-backdrop').hidden=false;});
+  $('#map-close').addEventListener('click',()=>{$('#world-backdrop').hidden=true;});
+  $('#world-backdrop').addEventListener('click',e=>{if(e.target.id==='world-backdrop')e.currentTarget.hidden=true;});
+  $('#world-regions').addEventListener('click',e=>{
+    const card=e.target.closest('[data-zone]');if(!card)return;
+    const i=Number(card.dataset.zone),z=zones[i];
+    if(!z.unlock(state)){toast(`Locked — ${z.need.toLowerCase()}.`);return;}
+    state.zone=i;if(!state.visited.includes(i))state.visited.push(i);save();render();renderWorld();$('#world-backdrop').hidden=true;ready();toast(`Arrived at ${z.name}.`);draw();
+  });
+
   // Local legends are a clickable catch log: ready bosses can be challenged from their row.
   $('#boss-list').addEventListener('click',e=>{const row=e.target.closest('.boss-row');if(!row)return;const i=[...$('#boss-list').children].indexOf(row);if(i>=0&&!state.bosses.includes(i)&&bosses[i].requirement(state))startBoss(i);else if(i>=0&&!state.bosses.includes(i))toast(bosses[i].need);});
   $('#boss-list').style.cursor='pointer';
